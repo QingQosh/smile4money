@@ -71,10 +71,13 @@ function createLimiter(options: RateLimiterOptions): Bottleneck {
 }
 
 /**
- * Get Lichess API rate limiter.
- * Default: 30 requests per 60 seconds (safe margin below 60 req/min limit).
+ * Create a fresh Lichess API rate limiter instance.
+ *
+ * WARNING: This is a factory, not a singleton. Each call creates a new Bottleneck
+ * instance with independent state. Do not use this in production request paths
+ * unless you explicitly need a non-shared limiter. Prefer getLichessLimiterSingleton().
  */
-export function getLichessLimiter(): Bottleneck {
+export function createFreshLichessLimiter(): Bottleneck {
   const maxRequests = parseInt(process.env.LICHESS_RATE_LIMIT || '30', 10);
   const periodMs = parseInt(process.env.LICHESS_RATE_PERIOD_MS || String(60_000), 10);
 
@@ -87,10 +90,27 @@ export function getLichessLimiter(): Bottleneck {
 }
 
 /**
- * Get Chess.com API rate limiter.
- * Default: 20 requests per 60 seconds (conservative, as limits are undocumented).
+ * @deprecated This legacy helper creates a fresh limiter on every call and is
+ * misleading for production use. Use createFreshLichessLimiter() only when a
+ * brand-new instance is explicitly required, or use getLichessLimiterSingleton().
  */
-export function getChessDotComLimiter(): Bottleneck {
+export function getLichessLimiter(): Bottleneck {
+  logger.warn(
+    { service: 'Lichess' },
+    'Deprecated getLichessLimiter() called: this creates a new limiter instance and does not share state. Use getLichessLimiterSingleton() for shared rate limiting.'
+  );
+
+  return createFreshLichessLimiter();
+}
+
+/**
+ * Create a fresh Chess.com API rate limiter instance.
+ *
+ * WARNING: This is a factory, not a singleton. Each call creates a new Bottleneck
+ * instance with independent state. Do not use this in production request paths
+ * unless you explicitly need a non-shared limiter. Prefer getChessDotComLimiterSingleton().
+ */
+export function createFreshChessDotComLimiter(): Bottleneck {
   const maxRequests = parseInt(process.env.CHESSDOTCOM_RATE_LIMIT || '20', 10);
   const periodMs = parseInt(process.env.CHESSDOTCOM_RATE_PERIOD_MS || String(60_000), 10);
 
@@ -100,6 +120,20 @@ export function getChessDotComLimiter(): Bottleneck {
     periodMs,
     maxConcurrent: 1,
   });
+}
+
+/**
+ * @deprecated This legacy helper creates a fresh limiter on every call and is
+ * misleading for production use. Use createFreshChessDotComLimiter() only when a
+ * brand-new instance is explicitly required, or use getChessDotComLimiterSingleton().
+ */
+export function getChessDotComLimiter(): Bottleneck {
+  logger.warn(
+    { service: 'Chess.com' },
+    'Deprecated getChessDotComLimiter() called: this creates a new limiter instance and does not share state. Use getChessDotComLimiterSingleton() for shared rate limiting.'
+  );
+
+  return createFreshChessDotComLimiter();
 }
 
 /**
